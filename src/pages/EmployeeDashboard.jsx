@@ -89,6 +89,9 @@ export default function EmployeeDashboard() {
   const [aiProvider, setAiProvider] = useState(null);
   const [aiError, setAiError] = useState(null);
 
+  // Per-review feedback translations: { [revId]: { Hindi?, Bengali?, activeLang?, loading?, error? } }
+  const [translations, setTranslations] = useState({});
+
   useEffect(() => {
     const s = getSession();
     if (!s || s.role !== "employee") {
@@ -176,6 +179,69 @@ export default function EmployeeDashboard() {
       );
     } finally {
       setAiLoading(false);
+    }
+  };
+
+  const handleTranslate = async (rev, targetLanguage) => {
+    if (targetLanguage === "English") {
+      setTranslations((prev) => ({
+        ...prev,
+        [rev.id]: { ...prev[rev.id], activeLang: "English", error: null },
+      }));
+      return;
+    }
+
+    const cached = translations[rev.id]?.[targetLanguage];
+    if (cached) {
+      setTranslations((prev) => ({
+        ...prev,
+        [rev.id]: { ...prev[rev.id], activeLang: targetLanguage, error: null },
+      }));
+      return;
+    }
+
+    setTranslations((prev) => ({
+      ...prev,
+      [rev.id]: { ...prev[rev.id], loading: targetLanguage, error: null },
+    }));
+
+    try {
+      const res = await fetch("/api/ai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "translate_feedback",
+          text: rev.comment,
+          targetLanguage,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || "Translation failed.");
+      }
+      const translatedText = json.data?.translatedText;
+      if (!translatedText) {
+        throw new Error("Empty translation returned.");
+      }
+      setTranslations((prev) => ({
+        ...prev,
+        [rev.id]: {
+          ...prev[rev.id],
+          [targetLanguage]: translatedText,
+          activeLang: targetLanguage,
+          loading: null,
+          error: null,
+        },
+      }));
+    } catch (err) {
+      setTranslations((prev) => ({
+        ...prev,
+        [rev.id]: {
+          ...prev[rev.id],
+          loading: null,
+          error: err instanceof Error ? err.message : "Translation failed.",
+        },
+      }));
     }
   };
 
@@ -455,13 +521,53 @@ export default function EmployeeDashboard() {
                     </div>
 
                     <div className="rounded-xl border border-slate-100 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-slate-950/60">
-                      <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
-                        <MessageSquareText className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
-                        Manager Feedback
+                      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                          <MessageSquareText className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
+                          <span>Manager Feedback</span>
+                        </div>
+                        <div className="flex items-center gap-1 text-[11px]">
+                          {[
+                            { key: "English", label: "Original" },
+                            { key: "Hindi", label: "हिन्दी" },
+                            { key: "Bengali", label: "বাংলা" },
+                          ].map((opt) => {
+                            const tState = translations[rev.id] || {};
+                            const activeLang = tState.activeLang || "English";
+                            const isActive = activeLang === opt.key;
+                            const isBusy = tState.loading === opt.key;
+                            return (
+                              <button
+                                key={opt.key}
+                                type="button"
+                                disabled={Boolean(tState.loading)}
+                                onClick={() => handleTranslate(rev, opt.key)}
+                                className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-semibold transition ${
+                                  isActive
+                                    ? "bg-indigo-600 text-white"
+                                    : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-indigo-50 hover:text-indigo-700 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-700 dark:hover:bg-slate-800"
+                                } disabled:opacity-60`}
+                              >
+                                {isBusy && (
+                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                )}
+                                {opt.label}
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
                       <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
-                        {rev.comment}
+                        {translations[rev.id]?.activeLang &&
+                        translations[rev.id].activeLang !== "English"
+                          ? translations[rev.id][translations[rev.id].activeLang]
+                          : rev.comment}
                       </p>
+                      {translations[rev.id]?.error && (
+                        <p className="mt-2 text-xs text-amber-700 dark:text-amber-400">
+                          {translations[rev.id].error}
+                        </p>
+                      )}
                     </div>
                   </div>
                 </div>

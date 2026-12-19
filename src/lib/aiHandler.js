@@ -30,6 +30,19 @@ Return ONLY valid JSON (no markdown fences) with this exact shape:
 }`;
   }
 
+  if (body.action === "translate_feedback") {
+    const lang = body.targetLanguage === "Bengali" ? "Bengali" : "Hindi";
+    return `You are a translator for Crystal Group, a cold-chain logistics company in Kolkata, India.
+Translate the following manager performance feedback accurately and naturally into clear, everyday ${lang} suitable for warehouse & operations staff. Keep numbers, scores, and names accurate. Do not add extra advice or change meaning.
+
+Feedback: "${body.text}"
+
+Return ONLY valid JSON (no markdown fences) with this exact shape:
+{
+  "translatedText": "The translated feedback in ${lang}"
+}`;
+  }
+
   return `You are a supportive career & operations coach at Crystal Group (cold-chain logistics).
 Summarize the monthly check-in history for ${body.employeeName} (${body.employeeRole}) from oldest to newest:
 ${JSON.stringify(body.reviews)}
@@ -110,7 +123,12 @@ function parseJsonSafely(raw) {
 }
 
 export async function handleAIRequest(body, env) {
-  const validActions = ["coach_review", "team_pulse", "employee_trajectory"];
+  const validActions = [
+    "coach_review",
+    "team_pulse",
+    "employee_trajectory",
+    "translate_feedback",
+  ];
 
   if (!body || !validActions.includes(body.action)) {
     return { status: 400, payload: { error: "Invalid AI action requested." } };
