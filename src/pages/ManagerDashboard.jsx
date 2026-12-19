@@ -121,6 +121,10 @@ export default function ManagerDashboard() {
   const [coachProvider, setCoachProvider] = useState(null);
   const [coachError, setCoachError] = useState(null);
 
+  const [translateLoading, setTranslateLoading] = useState(null);
+  const [translatedPreview, setTranslatedPreview] = useState(null);
+  const [translateError, setTranslateError] = useState(null);
+
   const [pulseLoading, setPulseLoading] = useState(false);
   const [pulseResult, setPulseResult] = useState(null);
   const [pulseProvider, setPulseProvider] = useState(null);
@@ -185,6 +189,8 @@ export default function ManagerDashboard() {
     }
     setCoachResult(null);
     setCoachError(null);
+    setTranslatedPreview(null);
+    setTranslateError(null);
     setFormError(null);
   }, [selectedEmployee.id, selectedMonth, monthReviewsByEmp]);
 
@@ -329,6 +335,41 @@ export default function ManagerDashboard() {
       );
     } finally {
       setCoachLoading(false);
+    }
+  };
+
+  const handleTranslateDraft = async (targetLanguage) => {
+    if (!comment.trim()) {
+      setTranslateError("Write feedback first to translate it.");
+      return;
+    }
+    setTranslateLoading(targetLanguage);
+    setTranslateError(null);
+    try {
+      const res = await fetch("/api/ai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "translate_feedback",
+          text: comment,
+          targetLanguage,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Translation failed.");
+      const translatedText = json.data?.translatedText;
+      if (!translatedText) throw new Error("Empty translation returned.");
+      setTranslatedPreview({
+        language: targetLanguage,
+        text: translatedText,
+        provider: json.provider,
+      });
+    } catch (err) {
+      setTranslateError(
+        err instanceof Error ? err.message : "Translation failed."
+      );
+    } finally {
+      setTranslateLoading(null);
     }
   };
 
@@ -748,19 +789,39 @@ export default function ManagerDashboard() {
                 <label className="text-sm font-semibold text-slate-800 dark:text-slate-200">
                   Manager Feedback
                 </label>
-                <button
-                  type="button"
-                  onClick={handleRunCoach}
-                  disabled={coachLoading}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-violet-50 px-3 py-1.5 text-xs font-semibold text-violet-700 ring-1 ring-violet-200 transition hover:bg-violet-100 disabled:opacity-60 dark:bg-violet-500/15 dark:text-violet-300 dark:ring-violet-500/30 dark:hover:bg-violet-500/25"
-                >
-                  {coachLoading ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Sparkles className="h-3.5 w-3.5" />
-                  )}
-                  Crystal AI Review Coach
-                </button>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {[
+                    { key: "English", label: "English" },
+                    { key: "Hindi", label: "हिन्दी" },
+                    { key: "Bengali", label: "বাংলা" },
+                  ].map((opt) => (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      onClick={() => handleTranslateDraft(opt.key)}
+                      disabled={Boolean(translateLoading)}
+                      className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-700 ring-1 ring-slate-200 transition hover:bg-indigo-50 hover:text-indigo-700 disabled:opacity-60 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700 dark:hover:bg-slate-700"
+                    >
+                      {translateLoading === opt.key && (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      )}
+                      {opt.label}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={handleRunCoach}
+                    disabled={coachLoading}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-violet-50 px-3 py-1.5 text-xs font-semibold text-violet-700 ring-1 ring-violet-200 transition hover:bg-violet-100 disabled:opacity-60 dark:bg-violet-500/15 dark:text-violet-300 dark:ring-violet-500/30 dark:hover:bg-violet-500/25"
+                  >
+                    {coachLoading ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Sparkles className="h-3.5 w-3.5" />
+                    )}
+                    Crystal AI Review Coach
+                  </button>
+                </div>
               </div>
               <textarea
                 rows={4}
@@ -770,6 +831,41 @@ export default function ManagerDashboard() {
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-sm leading-relaxed text-slate-800 outline-none focus:border-indigo-500 focus:bg-white dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-slate-900"
               />
             </div>
+
+            {translateError && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+                {translateError}
+              </div>
+            )}
+            {translatedPreview && (
+              <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-4 dark:border-indigo-500/30 dark:bg-indigo-500/10">
+                <div className="mb-1.5 flex items-center justify-between">
+                  <span className="text-xs font-bold text-indigo-800 dark:text-indigo-300">
+                    {translatedPreview.language} Translation Preview ({translatedPreview.provider})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setTranslatedPreview(null)}
+                    className="text-[11px] font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+                <p className="text-sm leading-relaxed text-slate-800 dark:text-slate-200">
+                  {translatedPreview.text}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setComment(translatedPreview.text);
+                    setTranslatedPreview(null);
+                  }}
+                  className="mt-2.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-700"
+                >
+                  Use Translation
+                </button>
+              </div>
+            )}
 
             {coachError && (
               <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">

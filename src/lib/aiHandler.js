@@ -31,7 +31,12 @@ Return ONLY valid JSON (no markdown fences) with this exact shape:
   }
 
   if (body.action === "translate_feedback") {
-    const lang = body.targetLanguage === "Bengali" ? "Bengali" : "Hindi";
+    const lang =
+      body.targetLanguage === "Bengali"
+        ? "Bengali"
+        : body.targetLanguage === "English"
+          ? "English"
+          : "Hindi";
     return `You are a translator for Crystal Group, a cold-chain logistics company in Kolkata, India.
 Translate the following manager performance feedback accurately and naturally into clear, everyday ${lang} suitable for warehouse & operations staff. Keep numbers, scores, and names accurate. Do not add extra advice or change meaning.
 
