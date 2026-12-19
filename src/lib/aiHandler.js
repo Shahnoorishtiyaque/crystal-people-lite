@@ -48,9 +48,18 @@ Return ONLY valid JSON (no markdown fences) with this exact shape:
 }`;
   }
 
+  const lang =
+    body.targetLanguage === "Bengali"
+      ? "Bengali"
+      : body.targetLanguage === "Hindi"
+        ? "Hindi"
+        : "English";
+
   return `You are a supportive career & operations coach at Crystal Group (cold-chain logistics).
 Summarize the monthly check-in history for ${body.employeeName} (${body.employeeRole}) from oldest to newest:
 ${JSON.stringify(body.reviews)}
+
+Write all three output values in clear, natural, everyday ${lang} suitable for warehouse & operations staff. Keep numbers and scores accurate.
 
 Return ONLY valid JSON (no markdown fences) with this exact shape:
 {

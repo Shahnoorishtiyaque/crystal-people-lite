@@ -85,9 +85,12 @@ export default function EmployeeDashboard() {
   const [activeTab, setActiveTab] = useState("overview");
 
   const [aiLoading, setAiLoading] = useState(false);
-  const [aiResult, setAiResult] = useState(null);
+  const [aiResultsByLang, setAiResultsByLang] = useState({});
+  const [aiLang, setAiLang] = useState("English");
   const [aiProvider, setAiProvider] = useState(null);
   const [aiError, setAiError] = useState(null);
+
+  const aiResult = aiResultsByLang[aiLang] || null;
 
   // Per-review feedback translations: { [revId]: { Hindi?, Bengali?, activeLang?, loading?, error? } }
   const [translations, setTranslations] = useState({});
@@ -143,10 +146,17 @@ export default function EmployeeDashboard() {
   const latestReview = reviews[0] ?? null;
   const previousReview = reviews[1] ?? null;
 
-  const handleSummarizeGrowth = async () => {
+  const handleSummarizeGrowth = async (targetLanguage = aiLang) => {
     if (!session || session.role !== "employee" || reviews.length === 0) return;
+    if (aiResultsByLang[targetLanguage]) {
+      setAiLang(targetLanguage);
+      setAiError(null);
+      return;
+    }
+
     setAiLoading(true);
     setAiError(null);
+    setAiLang(targetLanguage);
     try {
       const chronological = [...reviews].sort((a, b) =>
         a.review_month.localeCompare(b.review_month)
@@ -158,6 +168,7 @@ export default function EmployeeDashboard() {
           action: "employee_trajectory",
           employeeName: session.employee.name,
           employeeRole: session.employee.role,
+          targetLanguage,
           reviews: chronological.map((r) => ({
             review_month: r.review_month,
             output_quality: r.output_quality,
@@ -171,7 +182,7 @@ export default function EmployeeDashboard() {
       if (!res.ok) {
         throw new Error(json.error || "Failed to generate growth summary.");
       }
-      setAiResult(json.data);
+      setAiResultsByLang((prev) => ({ ...prev, [targetLanguage]: json.data }));
       setAiProvider(json.provider);
     } catch (err) {
       setAiError(
@@ -285,7 +296,7 @@ export default function EmployeeDashboard() {
 
           {reviews.length > 0 && (
             <button
-              onClick={handleSummarizeGrowth}
+              onClick={() => handleSummarizeGrowth(aiLang)}
               disabled={aiLoading}
               className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 disabled:opacity-60"
             >
@@ -340,37 +351,61 @@ export default function EmployeeDashboard() {
         </div>
       )}
       {aiResult && (
-        <div className="mb-6 rounded-2xl border border-indigo-200 bg-white p-5 shadow-2xs">
-          <div className="mb-2 flex items-center justify-between">
+        <div className="mb-6 rounded-2xl border border-indigo-200 bg-white p-5 shadow-2xs dark:border-indigo-500/30 dark:bg-slate-900">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-indigo-600" />
-              <h2 className="text-sm font-bold text-slate-900">
+              <Sparkles className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                 Crystal AI — Personal Growth Summary (Suggestion)
               </h2>
             </div>
-            {aiProvider && (
-              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
-                {aiProvider}
-              </span>
-            )}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {[
+                { key: "English", label: "English" },
+                { key: "Hindi", label: "हिन्दी" },
+                { key: "Bengali", label: "বাংলা" },
+              ].map((opt) => (
+                <button
+                  key={opt.key}
+                  type="button"
+                  disabled={aiLoading}
+                  onClick={() => handleSummarizeGrowth(opt.key)}
+                  className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold transition ${
+                    aiLang === opt.key
+                      ? "bg-indigo-600 text-white"
+                      : "bg-slate-100 text-slate-600 hover:bg-indigo-50 hover:text-indigo-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                  } disabled:opacity-60`}
+                >
+                  {aiLoading && aiLang === opt.key && (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  )}
+                  {opt.label}
+                </button>
+              ))}
+              {aiProvider && (
+                <span className="ml-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                  {aiProvider}
+                </span>
+              )}
+            </div>
           </div>
-          <p className="text-sm leading-relaxed text-slate-700">
+          <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
             {aiResult.trajectorySummary}
           </p>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <div className="rounded-xl border border-emerald-200/70 bg-emerald-50/50 p-3.5">
-              <p className="text-xs font-bold text-emerald-800">
+            <div className="rounded-xl border border-emerald-200/70 bg-emerald-50/50 p-3.5 dark:border-emerald-500/30 dark:bg-emerald-500/10">
+              <p className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
                 Consistent Strength
               </p>
-              <p className="mt-1 text-xs leading-relaxed text-slate-700">
+              <p className="mt-1 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
                 {aiResult.biggestStrength}
               </p>
             </div>
-            <div className="rounded-xl border border-indigo-200/70 bg-indigo-50/50 p-3.5">
-              <p className="text-xs font-bold text-indigo-800">
+            <div className="rounded-xl border border-indigo-200/70 bg-indigo-50/50 p-3.5 dark:border-indigo-500/30 dark:bg-indigo-500/10">
+              <p className="text-xs font-bold text-indigo-800 dark:text-indigo-300">
                 Next Month Goal
               </p>
-              <p className="mt-1 text-xs leading-relaxed text-slate-700">
+              <p className="mt-1 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
                 {aiResult.nextMonthGoal}
               </p>
             </div>
