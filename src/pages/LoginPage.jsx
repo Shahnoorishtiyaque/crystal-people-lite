@@ -75,18 +75,6 @@ export default function LoginPage() {
             Monthly performance check-ins for a 20-member operations team.
             Select a role below to continue.
           </p>
-
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-[11px] font-semibold">
-            <span className="rounded-full bg-white px-3 py-1 text-emerald-700 shadow-2xs ring-1 ring-slate-200 dark:bg-slate-900 dark:text-emerald-400 dark:ring-slate-800">
-              Supabase PostgreSQL
-            </span>
-            <span className="rounded-full bg-white px-3 py-1 text-indigo-700 shadow-2xs ring-1 ring-slate-200 dark:bg-slate-900 dark:text-indigo-400 dark:ring-slate-800">
-              Groq GPT-OSS 120B AI
-            </span>
-            <span className="rounded-full bg-white px-3 py-1 text-violet-700 shadow-2xs ring-1 ring-slate-200 dark:bg-slate-900 dark:text-violet-400 dark:ring-slate-800">
-              Recharts Analytics
-            </span>
-          </div>
         </div>
 
         {/* Role Cards */}
