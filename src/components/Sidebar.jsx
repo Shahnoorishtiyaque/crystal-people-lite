@@ -1,6 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
 import {
-  Database,
   LayoutDashboard,
   LogOut,
   Snowflake,
@@ -23,7 +22,6 @@ function getInitials(name) {
 
 export function Sidebar({
   session,
-  dataSource,
   activeTab,
   onTabChange,
   mobileOpen,
@@ -121,26 +119,6 @@ export function Sidebar({
 
       {/* Bottom Status & User */}
       <div className="space-y-3 border-t border-slate-100 p-4 dark:border-slate-800/80">
-        <div
-          className={`inline-flex w-full items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold ring-1 ${
-            dataSource === "supabase"
-              ? "bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30"
-              : "bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30"
-          }`}
-        >
-          <span
-            className={`h-1.5 w-1.5 rounded-full ${
-              dataSource === "supabase"
-                ? "bg-emerald-500 dark:bg-emerald-400 dark:shadow-[0_0_6px_rgba(52,211,153,0.8)]"
-                : "bg-amber-500 dark:bg-amber-400"
-            }`}
-          />
-          <Database className="h-3.5 w-3.5" />
-          <span>
-            {dataSource === "supabase" ? "Supabase Live" : "Local Demo Store"}
-          </span>
-        </div>
-
         <div className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-800 dark:bg-slate-900/90">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-xs font-bold text-white">
             {getInitials(displayName)}

@@ -24,8 +24,8 @@ Indexes on `(employee_id, review_month DESC)` and `(review_month)` keep both emp
 
 ## 3. Core User Flows
 1. **Simple Login**: Hardcoded Manager account (`Siddharth Sen`) and 20 searchable Crystal Group employees (Cold Room Supervisor, Forklift Operator, Dispatch Coordinator, etc.) stored in `src/data/employees.js`.
-2. **Manager Dashboard**: Select a month, filter the 20-person roster (`All / Pending / Reviewed`), score 1–5 across the 3 dimensions, optionally run **AI Review Coach**, and upsert directly to Supabase.
-3. **Employee Dashboard**: Displays overall dimension averages, a chronological vertical timeline of monthly reviews, and an on-demand **AI Growth & Trajectory Summary**.
+2. **Manager Dashboard**: Select a month, view KPI cards and the Department Average bar chart, filter the 20-person roster (`All / Pending / Reviewed`), score 1–5 across the 3 dimensions, use **Crystal AI Review Coach** or **English / हिन्दी / বাংলা** translation, and upsert directly to Supabase.
+3. **Employee Dashboard**: Displays summary metrics, 3 domain progress cards, a **Recharts** performance trend chart, a chronological timeline with **English / हिन्दी / বাংলা** translation pills, and an on-demand **Crystal AI Personal Growth Summary**.
 
 ## 4. Security & Reliability Trade-offs
 - **Prototype Auth**: Per the brief, authentication is intentionally lightweight (`localStorage` session + permissive RLS policy) to prioritize speed of testing. For production, Supabase Auth + JWT-scoped RLS policies (`auth.uid() = employee_id` or `role = 'manager'`) would replace the hardcoded selector.
